@@ -17,6 +17,7 @@ const int millis_per_palette = 30000;
 
 Adafruit_NeoPixel strip = Adafruit_NeoPixel(NUM_LEDS, PIN, NEO_GRB + NEO_KHZ800);
 
+// hardcoded gamma table
 uint8_t gamma_table[] = {
     0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,
     0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  1,  1,  1,  1,
@@ -35,7 +36,8 @@ uint8_t gamma_table[] = {
   177,180,182,184,186,189,191,193,196,198,200,203,205,208,210,213,
   215,218,220,223,225,228,231,233,236,239,241,244,247,249,252,255 };
 
-//uint32_t last_sparkle[NUM_LEDS] = {0};
+
+// state
 uint16_t sparkle_colour[NUM_LEDS][3] = {{0}};
 long unsigned int nextSparkEvent = 0;
 
@@ -82,6 +84,7 @@ float random_offset_multiplier() {
 
 void loop()
 {
+    // every slightly random interval brighten between 0 and 4 leds
     if (randomIntervalTimer(100, nextSparkEvent))
     {
       int num_sparks = rand() % 5;
@@ -96,36 +99,36 @@ void loop()
     for (int i = 0; i < NUM_LEDS; i++)
     {
       uint8_t pixel_val[3] = {0};
+
+      // the leds also have a colour offset in the palette proportional to their brightness
       int space_offset = float(i) * frames_per_led;
       int palette_offset = sparkle_brightness[i] * sparkle_offset[i];
       int colour_index = (space_offset + time_offset + palette_offset);
+
+      // clip colour index between 0 and palette_len-1
       while (colour_index < 0) {
         colour_index = colour_index + palette_len;
       }
       colour_index = colour_index  % palette_len-1;
 
+      // add a slight irregularly repeating double sine pulse
       float sine_brightness_factor = (sin(millis() / sin_freq_1 + i*sin_factor) * 0.175) + 1;
-
-      //float total_brightness = min(1.0f, max(min_brightness, sparkle_brightness[i] * sine_brightness_factor));
-      float total_brightness = min(1.0f, max(min_brightness, sine_brightness_factor));
-
-
-      
 
       for (int j = 0; j < 3; j++)
       {
           pixel_val[j] = gamma_table[(int)(min(255, int(palette[colour_index][j] * max(min_brightness, sparkle_brightness[i]) * sine_brightness_factor)))];
+
+          // add a low pass filter to make things smooth
           actual_colours[i][j] = actual_colours[i][j] * lpf + pixel_val[j] * (1.0 - lpf);
       }
 
-      
-
       strip.setPixelColor(i, strip.Color(actual_colours[i][1], actual_colours[i][0], actual_colours[i][2]));
+
+      // decay the sparkle brightness of all leds above ambient
       if (sparkle_brightness[i] > min_brightness) {
          sparkle_brightness[i] = sparkle_brightness[i] - 0.02;
         
       }
     }
     strip.show();
-    delay(1000/60);
 }

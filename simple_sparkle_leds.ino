@@ -3,13 +3,13 @@
   #include <avr/power.h>
 #endif
 
-#include "palette_jellyfish.h"
+#include "palette_love_banner.h"
 
-#define PIN D1
+#define PIN D2
 
 const int repeat_num = 1;
 
-#define NUM_LEDS 215
+#define NUM_LEDS 150
 
 #define BRIGHTNESS 255
 
@@ -39,8 +39,9 @@ uint8_t gamma_table[] = {
 uint16_t sparkle_colour[NUM_LEDS][3] = {{0}};
 long unsigned int nextSparkEvent = 0;
 
-float frames_per_led = float(palette_len)/float(NUM_LEDS/3);
+float frames_per_led = float(palette_len)/float(NUM_LEDS*2);
 float sparkle_brightness[NUM_LEDS] = {0};
+float sparkle_offset[NUM_LEDS] = {0};
 float min_brightness = 0.65;
 float decay_factor = 0.9;
 
@@ -74,6 +75,11 @@ float sin_freq_1 = - 1000;
 
 float sin_factor = 6.28 / NUM_LEDS/4;
 
+float random_offset_multiplier() {
+  // generates a random number between -1 and 1
+  return float(random(200))/float(100) - 1;
+}
+
 void loop()
 {
     if (randomIntervalTimer(100, nextSparkEvent))
@@ -82,6 +88,7 @@ void loop()
       for (int i = 0; i < num_sparks; i++) {
         int pixel_index = rand() % (NUM_LEDS);
         sparkle_brightness[pixel_index] = 1.5;
+        sparkle_offset[pixel_index] = frames_per_led * palette_len/20 * random_offset_multiplier();
       }
     }
 
@@ -89,9 +96,13 @@ void loop()
     for (int i = 0; i < NUM_LEDS; i++)
     {
       uint8_t pixel_val[3] = {0};
-      int space_offset = float(i) * frames_per_led; 
-      int palette_offset = sparkle_brightness[i] * frames_per_led * 20;
-      int colour_index = (space_offset + time_offset + palette_offset) % (palette_len-1);
+      int space_offset = float(i) * frames_per_led;
+      int palette_offset = sparkle_brightness[i] * sparkle_offset[i];
+      int colour_index = (space_offset + time_offset + palette_offset);
+      while (colour_index < 0) {
+        colour_index = colour_index + palette_len;
+      }
+      colour_index = colour_index  % palette_len-1;
 
       float sine_brightness_factor = (sin(millis() / sin_freq_1 + i*sin_factor) * 0.175) + 1;
 
@@ -111,7 +122,7 @@ void loop()
 
       strip.setPixelColor(i, strip.Color(actual_colours[i][1], actual_colours[i][0], actual_colours[i][2]));
       if (sparkle_brightness[i] > min_brightness) {
-         sparkle_brightness[i] = sparkle_brightness[i] - 0.02;
+         sparkle_brightness[i] = sparkle_brightness[i] - 0.015;
         
       }
     }

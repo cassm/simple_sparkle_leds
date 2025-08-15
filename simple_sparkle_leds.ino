@@ -84,7 +84,7 @@ void loop()
 {
     if (randomIntervalTimer(100, nextSparkEvent))
     {
-      int num_sparks = rand() % 7;
+      int num_sparks = rand() % 5;
       for (int i = 0; i < num_sparks; i++) {
         int pixel_index = rand() % (NUM_LEDS);
         sparkle_brightness[pixel_index] = 1.5;
@@ -122,7 +122,7 @@ void loop()
 
       strip.setPixelColor(i, strip.Color(actual_colours[i][1], actual_colours[i][0], actual_colours[i][2]));
       if (sparkle_brightness[i] > min_brightness) {
-         sparkle_brightness[i] = sparkle_brightness[i] - 0.015;
+         sparkle_brightness[i] = sparkle_brightness[i] - 0.02;
         
       }
     }
